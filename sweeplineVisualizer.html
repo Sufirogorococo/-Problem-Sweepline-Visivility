@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Visibility SweepLine Demo</title>
+  <style>
+    body { font-family: Arial, sans-serif; }
+    #canvas { border: 1px solid black; cursor: crosshair; }
+    .controls { margin-top: 10px; }
+    label { margin-right: 10px; }
+  </style>
+</head>
+<body>
+
+<h2>Demo SweepLine - Visibility</h2>
+
+<canvas id="canvas" width="1200" height="600"></canvas>
+
+<div class="controls">
+  <label>X: <input type="number" id="pointX" value="0"></label>
+  <label>Y: <input type="number" id="pointY" value="0"></label>
+  <label>
+    <input type="checkbox" id="showCoords"> SHOW VERTEX COORDS
+  </label>
+</div>
+
+<script src="input.json.js"></script>
+<script src="sweeplineAlgorithm.js"></script>
+
+<script>
+
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+
+  const pointXInput = document.getElementById('pointX');
+  const pointYInput = document.getElementById('pointY');
+  const showCoordsCheckbox = document.getElementById('showCoords');
+
+  let point = { x: 0, y: 0 };
+  let vertices = []; 
+  let showCoords = false;
+
+  // === Draw Scene ===
+  function drawScene() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Draw Segments
+    inputJSON.segments.forEach(seg => {
+      ctx.beginPath();
+      ctx.moveTo(seg.from.x, seg.from.y);
+      ctx.lineTo(seg.to.x, seg.to.y);
+      ctx.strokeStyle = 'black';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      if (showCoords) {
+        ctx.fillStyle = 'blue';
+        ctx.font = '12px Arial';
+        ctx.fillText(`(${seg.from.x}, ${seg.from.y})`, seg.from.x + 5, seg.from.y - 5);
+        ctx.fillText(`(${seg.to.x}, ${seg.to.y})`, seg.to.x + 5, seg.to.y - 5);
+
+        ctx.beginPath();
+        ctx.arc(seg.from.x, seg.from.y, 3, 0, Math.PI * 2);
+        ctx.arc(seg.to.x, seg.to.y, 3, 0, Math.PI * 2);
+        ctx.fillStyle = 'blue';
+        ctx.fill();
+      }
+
+      if (vertices.length > 0) {
+          vertices.forEach(v => {
+              // If this vertex or it partner is visible
+              const visible = (v.v === 1 || (v.v2 && v.v2.v === 1));
+
+              ctx.beginPath();
+              ctx.arc(v.x, v.y, 4, 0, Math.PI * 2);
+              ctx.fillStyle = visible ? 'limegreen' : 'gray';
+              ctx.fill();
+
+            });
+      }
+    });
+
+    // Draw Point P
+    ctx.beginPath();
+    ctx.arc(point.x, point.y, 5, 0, Math.PI * 2);
+    ctx.fillStyle = 'red';
+    ctx.fill();
+  }
+
+  // === Call Algorithm ===
+  function sweepline() {
+    vertices = mainSweepline(point);
+    drawScene();
+  }
+
+  // === Update Point Coordinates ===
+  function updatePointFromInputs() {
+    point.x = parseInt(pointXInput.value);
+    point.y = parseInt(pointYInput.value);
+    sweepline();
+  }
+
+  pointXInput.addEventListener('input', updatePointFromInputs);
+  pointYInput.addEventListener('input', updatePointFromInputs);
+
+  // === Click on Canvas ===
+  canvas.addEventListener('click', event => {
+    const rect = canvas.getBoundingClientRect();
+    point.x = Math.round(event.clientX - rect.left);
+    point.y = Math.round(event.clientY - rect.top);
+    pointXInput.value = point.x;
+    pointYInput.value = point.y;
+    sweepline();
+  });
+
+  // === Checkbox ===
+  showCoordsCheckbox.addEventListener('change', () => {
+    showCoords = showCoordsCheckbox.checked;
+    drawScene();
+  });
+
+  // === Initial Drawing ===
+  drawScene();
+</script>
+
+</body>
+</html>
